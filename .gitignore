@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Built frontend copied in by the Docker build only
+src/main/resources/static/
