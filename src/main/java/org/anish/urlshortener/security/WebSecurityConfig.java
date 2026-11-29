@@ -1,6 +1,7 @@
 package org.anish.urlshortener.security;
 
 
+import jakarta.servlet.DispatcherType;
 import lombok.AllArgsConstructor;
 import org.anish.urlshortener.security.jwt.JwtAuthenticationFilter;
 import org.anish.urlshortener.service.UserDetailsServiceImpl;
@@ -55,7 +56,11 @@ public class WebSecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
+                        // The SSE stream finishes on an ASYNC dispatch of an already-authorized request.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // The production frontend is served by Spring from classpath:/static.
+                        .requestMatchers("/", "/index.html", "/assets/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/urls/**").authenticated()
                         .requestMatchers("/{shortUrl}").permitAll()

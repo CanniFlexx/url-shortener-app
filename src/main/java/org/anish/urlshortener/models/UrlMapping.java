@@ -1,13 +1,16 @@
 package org.anish.urlshortener.models;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Data
+@Getter
+@Setter
+@Table(indexes = @Index(name = "idx_url_mapping_short_url", columnList = "shortUrl", unique = true))
 public class UrlMapping {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

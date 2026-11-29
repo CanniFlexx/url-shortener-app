@@ -28,8 +28,12 @@ public class UrlMappingController {
 
     @PostMapping("/shorten")
     @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<UrlMappingDTO> createShortUrl(@RequestBody Map<String, String> request , Principal principal) {
+    public ResponseEntity<?> createShortUrl(@RequestBody Map<String, String> request , Principal principal) {
         String originalUrl = request.get("originalUrl");
+        String problem = urlMappingService.validateOriginalUrl(originalUrl);
+        if (problem != null) {
+            return ResponseEntity.badRequest().body(Map.of("message", problem));
+        }
         User user = userService.findByUsername(principal.getName());
         UrlMappingDTO urlMappingDTO = urlMappingService.createShortUrl(originalUrl, user);
         return ResponseEntity.ok(urlMappingDTO);

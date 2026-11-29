@@ -9,14 +9,35 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Random;
+import java.net.URI;
+import java.security.SecureRandom;
 import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
 public class UrlMappingService {
 
+    private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+    /** original_url is a default varchar(255) column. */
+    private static final int MAX_URL_LENGTH = 255;
+
     private UrlMappingRepository urlMappingRepository;
+
+    /** Returns an error message, or null when the URL is acceptable to shorten and redirect to. */
+    public String validateOriginalUrl(String originalUrl) {
+        if (originalUrl == null || originalUrl.isBlank()) return "originalUrl is required";
+        if (originalUrl.length() > MAX_URL_LENGTH) return "URLs longer than " + MAX_URL_LENGTH + " characters aren't supported";
+        try {
+            URI uri = new URI(originalUrl);
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+            if (!scheme.equals("http") && !scheme.equals("https")) return "Only http and https URLs can be shortened";
+            if (uri.getHost() == null || uri.getUserInfo() != null) return "That doesn't look like a valid web address";
+        } catch (Exception e) {
+            return "That doesn't look like a valid web address";
+        }
+        return null;
+    }
 
     public UrlMappingDTO createShortUrl(String originalUrl, User user) {
         String shortUrl = generateShortUrl();
@@ -42,18 +63,18 @@ public class UrlMappingService {
         return urlMappingDTO;
     } // This method converts the UrlMapping entity to a UrlMappingDTO object.
 
+    /** Random 8-character code (62^8 possibilities), retried on the rare collision. */
     private String generateShortUrl() {
-        String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-
-        Random random = new Random();
-        StringBuilder shortUrl = new StringBuilder(8);
-
-        for (int i = 0; i < 8; i++) {
-            shortUrl.append(characters.charAt(random.nextInt(characters.length())));
-        }
-        return shortUrl.toString();
-    } //the crux logic of the application which generates a random 8-character string for the short URL.
-    // // Total possible combinations = 62^8 = 218,340,105,584,896
+        String code;
+        do {
+            StringBuilder shortUrl = new StringBuilder(8);
+            for (int i = 0; i < 8; i++) {
+                shortUrl.append(CHARACTERS.charAt(RANDOM.nextInt(CHARACTERS.length())));
+            }
+            code = shortUrl.toString();
+        } while (urlMappingRepository.existsByShortUrl(code));
+        return code;
+    }
 
     public List<UrlMappingDTO> getUrlsByUser(User user) {
         List<UrlMapping> urlMappings = urlMappingRepository.findByUser(user);
